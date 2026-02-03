@@ -1,0 +1,11 @@
+# LangChain
+langchain-core>=0.3.0
+langchain-openai>=0.2.0
+langchain-qdrant>=1.0.0
+langchain-text-splitters>=0.3.0
+
+# OpenAI
+openai>=1.0.0
+
+# Env
+python-dotenv>=1.0.0
