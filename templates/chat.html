@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Simple Chat{% endblock %}
+{% block tagline %}One prompt + LLM (no vector store){% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>Simple prompt</h2>
+  <p class="hint">Uses LangChain: one prompt template + LLM. No RAG, no tools.</p>
+  <div class="form">
+    <input type="text" id="topic" placeholder="e.g. quantum computing" />
+    <button type="button" id="btn-prompt">Explain in simple terms</button>
+  </div>
+  <div id="prompt-result" class="result" aria-live="polite"></div>
+</section>
+{% endblock %}

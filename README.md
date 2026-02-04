@@ -1,18 +1,33 @@
-# LangChain + RAG Demo
+# Study Hub — LangChain, RAG, AI Agent, n8n
 
-A simple **website** and scripts to try **LangChain**, **RAG**, **Docker**, and **Qdrant** in one place.
+A **multi-page website** to learn and try **LangChain**, **RAG**, **Qdrant**, **AI agents**, and **n8n** in one project.
+
+## Idea
+
+**Study Hub** is a small learning platform where you can:
+
+- **Simple Chat** — One prompt + LLM (explain any topic). No vector store.
+- **RAG Q&A** — Ask questions over documents stored in Qdrant (retrieval + LLM).
+- **AI Agent** — An agent that uses tools: search the RAG, explain topics, and trigger n8n webhooks.
+- **Automation (n8n)** — Trigger n8n workflows from the app; connect n8n to your API.
+
+Together this gives you a realistic flow: **prompts → RAG → agents (tools) → automation (n8n)**.
 
 ## Concepts
 
-- **LangChain** — Framework for LLM apps: prompts, chains, tools, agents.
-- **RAG** — Retrieval Augmented Generation: store docs as vectors in Qdrant, retrieve for each question, then answer with the LLM.
-- **Docker** — Run Qdrant in a container.
-- **Qdrant** — Vector database for similarity search (the “retrieval” in RAG).
+| Concept | Role in this project |
+|--------|------------------------|
+| **LangChain** | Prompts, chains, tools, and agent orchestration. |
+| **RAG** | Store docs in Qdrant, retrieve for each question, answer with the LLM. |
+| **Qdrant** | Vector DB for similarity search (Docker). |
+| **Docker** | Run Qdrant and n8n in containers. |
+| **AI Agent** | LLM that chooses tools (RAG, explain, webhook) and combines results. |
+| **n8n** | Workflow automation: webhooks and HTTP nodes that call this app or get triggered by it. |
 
 ## Prerequisites
 
 - Python 3.10+
-- Docker (for Qdrant)
+- Docker (for Qdrant and n8n)
 - OpenAI API key
 
 ## Setup
@@ -25,24 +40,23 @@ A simple **website** and scripts to try **LangChain**, **RAG**, **Docker**, and 
 
 2. **Environment**
 
-   Copy `.env_example` to `.env` and set your OpenAI API key:
+   Copy `.env_example` to `.env` and set at least `OPENAI_API_KEY`:
 
    ```bash
    cp .env_example .env
    # Edit .env: OPENAI_API_KEY=sk-...
    ```
 
-3. **Start Qdrant (for RAG)**
+3. **Start Qdrant and n8n (Docker)**
 
    ```bash
    docker compose up -d
    ```
 
-   Dashboard: http://localhost:6333/dashboard
+   - Qdrant: http://localhost:6333/dashboard  
+   - n8n: http://localhost:5678  
 
 ## Run the website
-
-Start the FastAPI app, then open the site in your browser:
 
 ```bash
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
@@ -50,35 +64,39 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 Open **http://localhost:8000**
 
-- **Simple prompt** — Enter a topic; the LLM explains it in simple terms (no vector store).
-- **RAG (Qdrant)** — Ask a question; the app retrieves relevant chunks from Qdrant and the LLM answers from that context.
+| Page | What it does |
+|------|----------------|
+| **Home** | Overview and links to all features. |
+| **Simple Chat** | Enter a topic → LLM explains in simple terms. |
+| **RAG Q&A** | Ask questions → answered from Qdrant-stored docs. |
+| **AI Agent** | Send a message → agent can use RAG, explain, or trigger n8n. |
+| **Automation (n8n)** | Paste a webhook URL (or use `N8N_WEBHOOK_URL`) and trigger the workflow. |
 
 ## Run scripts (no website)
 
-- **Basic chain** (no vector DB):
-
-  ```bash
-  python LangChain_test.py
-  ```
-
-- **RAG in the terminal** (Qdrant must be running):
-
-  ```bash
-  python vector_rag_test.py
-  ```
+- Basic chain: `python LangChain_test.py`
+- RAG in terminal (Qdrant must be running): `python vector_rag_test.py`
 
 ## Project layout
 
 | Path | Purpose |
 |------|--------|
-| `app/` | FastAPI app: config, RAG chain, `/api/prompt` and `/api/rag` |
-| `static/` | Website: `index.html`, `style.css`, `app.js` |
-| `LangChain_test.py` | Simple prompt + LLM (script) |
-| `vector_rag_test.py` | Qdrant + RAG (script) |
-| `docker-compose.yml` | Qdrant server (port 6333) |
+| `app/` | FastAPI app: config, RAG, agent, routes, API endpoints |
+| `app/agent.py` | AI agent and tools (rag_search, explain_topic, trigger_webhook) |
+| `templates/` | Jinja2 pages: home, chat, rag, agent, automation |
+| `static/` | CSS and JS shared by all pages |
+| `docker-compose.yml` | Qdrant (6333) + n8n (5678) |
 | `requirements.txt` | Python dependencies |
 
 ## Optional env
 
 - `QDRANT_URL` — Qdrant URL (default: `http://localhost:6333`)
 - `QDRANT_COLLECTION` — Collection name (default: `langchain_rag_docs`)
+- `N8N_WEBHOOK_URL` — n8n webhook URL so the agent and Automation page can trigger workflows without pasting the URL each time
+
+## n8n quick start
+
+1. Open http://localhost:5678 and create a workflow.
+2. Add a **Webhook** node (trigger). Save and copy the webhook URL.
+3. In Study Hub go to **Automation**, paste the URL, and click “Trigger workflow”.
+4. Optionally: in n8n add an **HTTP Request** node that calls `http://host.docker.internal:8000/api/rag` (or `/api/agent`) with a JSON body to run RAG or the agent from a workflow.

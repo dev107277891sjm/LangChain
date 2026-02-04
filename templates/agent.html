@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}AI Agent{% endblock %}
+{% block tagline %}Agent with tools: RAG search, explain topic, trigger n8n{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>AI Agent</h2>
+  <p class="hint">The agent can use tools: <em>rag_search</em> (query your docs), <em>explain_topic</em> (simple explanation), <em>trigger_webhook</em> (send payload to n8n). Try: “What is RAG and explain it briefly” or “Search the docs for Docker and then trigger the workflow”.</p>
+  <div class="form">
+    <textarea id="agent-message" rows="3" placeholder="Type your request…"></textarea>
+    <button type="button" id="btn-agent">Send</button>
+  </div>
+  <div id="agent-result" class="result agent-result" aria-live="polite"></div>
+</section>
+{% endblock %}

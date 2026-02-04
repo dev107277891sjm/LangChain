@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}RAG Q&A{% endblock %}
+{% block tagline %}Ask questions over your stored documents (Qdrant){% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>RAG (Qdrant)</h2>
+  <p class="hint">Retrieves relevant chunks from the vector store, then the LLM answers from that context.</p>
+  <div class="form">
+    <input type="text" id="question" placeholder="e.g. What is RAG? How do I start Qdrant?" />
+    <button type="button" id="btn-rag">Ask</button>
+  </div>
+  <div id="rag-result" class="result" aria-live="polite"></div>
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Automation (n8n){% endblock %}
+{% block tagline %}Connect this app to n8n workflows via webhooks{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>n8n integration</h2>
+  <p class="hint">Trigger an n8n workflow by sending a payload to your webhook URL. Set <code>N8N_WEBHOOK_URL</code> in .env, or paste a webhook URL below for this session.</p>
+  <div class="form">
+    <input type="url" id="webhook-url" placeholder="https://your-n8n.app/webhook/..." />
+    <input type="text" id="webhook-payload" placeholder="Optional: JSON or message to send" />
+    <button type="button" id="btn-trigger">Trigger workflow</button>
+  </div>
+  <div id="webhook-result" class="result" aria-live="polite"></div>
+</section>
+
+<section class="card">
+  <h2>How to try it</h2>
+  <ol class="steps">
+    <li>Start n8n: <code>docker compose up -d</code> (then open <a href="http://localhost:5678" target="_blank" rel="noopener">http://localhost:5678</a>).</li>
+    <li>Create a workflow with a <strong>Webhook</strong> node (trigger). Copy the webhook URL.</li>
+    <li>Paste the URL above (or set <code>N8N_WEBHOOK_URL</code> in .env) and click “Trigger workflow”.</li>
+    <li>Optionally: in n8n, add an HTTP Request node that calls this app’s <code>/api/rag</code> or <code>/api/agent</code>.</li>
+  </ol>
+</section>
+{% endblock %}

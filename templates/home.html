@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block tagline %}LangChain, RAG, Qdrant, AI Agent, n8n — try them all here{% endblock %}
+
+{% block content %}
+<section class="card intro">
+  <h2>Welcome</h2>
+  <p>This is a <strong>Study Hub</strong>: a small platform to explore AI and automation hands-on. Use the nav above to try each feature.</p>
+</section>
+
+<section class="card grid">
+  <div class="teaser">
+    <h3><a href="/chat">Simple Chat</a></h3>
+    <p>One prompt + LLM. Ask to explain any topic in simple terms — no vector store.</p>
+  </div>
+  <div class="teaser">
+    <h3><a href="/rag">RAG Q&A</a></h3>
+    <p>Questions answered from <em>your stored docs</em> (Qdrant). Retrieval Augmented Generation in action.</p>
+  </div>
+  <div class="teaser">
+    <h3><a href="/agent">AI Agent</a></h3>
+    <p>An agent that can use tools: search your RAG, explain topics, and trigger n8n workflows.</p>
+  </div>
+  <div class="teaser">
+    <h3><a href="/automation">Automation (n8n)</a></h3>
+    <p>Connect to n8n via webhooks. Trigger workflows from the app or from n8n to the app.</p>
+  </div>
+</section>
+
+<section class="concepts">
+  <h2>Concepts</h2>
+  <ul>
+    <li><strong>LangChain</strong> — Framework for LLM apps: prompts, chains, tools, agents.</li>
+    <li><strong>RAG</strong> — Retrieval Augmented Generation: store docs as vectors, retrieve for each question, then answer with the LLM.</li>
+    <li><strong>Qdrant</strong> — Vector database for similarity search (the “retrieval” in RAG).</li>
+    <li><strong>Docker</strong> — Run Qdrant and n8n in containers.</li>
+    <li><strong>AI Agent</strong> — An LLM that decides which tools to call (e.g. RAG, explain, webhook) and combines results.</li>
+    <li><strong>n8n</strong> — Workflow automation: webhooks, APIs, and integrations that can call this app or be called by it.</li>
+  </ul>
+</section>
+{% endblock %}
