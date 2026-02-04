@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LangChain + RAG Demo</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="header">
+    <h1>LangChain + RAG Demo</h1>
+    <p class="tagline">Try a simple prompt and RAG over Qdrant in one place</p>
+  </header>
+
+  <main class="main">
+    <section class="card">
+      <h2>Simple prompt</h2>
+      <p class="hint">Uses LangChain: one prompt template + LLM (no vector store).</p>
+      <div class="form">
+        <input type="text" id="topic" placeholder="e.g. quantum computing" />
+        <button type="button" id="btn-prompt">Explain in simple terms</button>
+      </div>
+      <div id="prompt-result" class="result" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <h2>RAG (Qdrant)</h2>
+      <p class="hint">Retrieves relevant chunks from the vector store, then the LLM answers from that context.</p>
+      <div class="form">
+        <input type="text" id="question" placeholder="e.g. What is RAG? How do I start Qdrant?" />
+        <button type="button" id="btn-rag">Ask</button>
+      </div>
+      <div id="rag-result" class="result" aria-live="polite"></div>
+    </section>
+
+    <section class="concepts">
+      <h2>Concepts</h2>
+      <ul>
+        <li><strong>LangChain</strong> — Framework for LLM apps: prompts, chains, tools, agents.</li>
+        <li><strong>RAG</strong> — Retrieval Augmented Generation: store docs as vectors, retrieve for each question, then answer with the LLM.</li>
+        <li><strong>Docker</strong> — Run Qdrant (and this app) in containers.</li>
+        <li><strong>Qdrant</strong> — Vector database for similarity search (the “retrieval” in RAG).</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
