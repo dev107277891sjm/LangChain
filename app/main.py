@@ -1,175 +1,158 @@
-"""FastAPI app: multi-page site + API for chat, RAG, agent, automation."""
+"""Flask app: multi-page site + API for chat, RAG, agent, automation."""
+import sys
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
+from flask import Flask, abort, jsonify, render_template, request
 
 from app.config import N8N_WEBHOOK_URL, OPENAI_API_KEY
 from app.rag import get_rag_chain, get_simple_chain
 
-app = FastAPI(
-    title="Study Hub",
-    description="LangChain, RAG, AI Agent, n8n — learn by doing.",
-)
-
-# Paths
 BASE_DIR = Path(__file__).resolve().parent.parent
-STATIC_DIR = BASE_DIR / "static"
-TEMPLATES_DIR = BASE_DIR / "templates"
-STATIC_DIR.mkdir(exist_ok=True)
-TEMPLATES_DIR.mkdir(exist_ok=True)
 
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+app = Flask(
+    __name__,
+    static_folder=str(BASE_DIR / "static"),
+    template_folder=str(BASE_DIR / "templates"),
+    static_url_path="/static",
+)
 
 
 # --- Page routes (multi-page site) ---
 
 
-@app.get("/")
-def page_home(request: Request):
-    return templates.TemplateResponse(request=request, name="home.html", context={})
+@app.route("/")
+def page_home():
+    return render_template("home.html")
 
 
-@app.get("/chat")
-def page_chat(request: Request):
-    return templates.TemplateResponse(request=request, name="chat.html", context={})
+@app.route("/chat")
+def page_chat():
+    return render_template("chat.html")
 
 
-@app.get("/rag")
-def page_rag(request: Request):
-    return templates.TemplateResponse(request=request, name="rag.html", context={})
+@app.route("/rag")
+def page_rag():
+    return render_template("rag.html")
 
 
-@app.get("/agent")
-def page_agent(request: Request):
-    return templates.TemplateResponse(request=request, name="agent.html", context={})
+@app.route("/agent")
+def page_agent():
+    return render_template("agent.html")
 
 
-@app.get("/automation")
-def page_automation(request: Request):
-    return templates.TemplateResponse(request=request, name="automation.html", context={})
+@app.route("/automation")
+def page_automation():
+    return render_template("automation.html")
 
 
-@app.get("/health")
+@app.route("/health")
 def health():
-    return {"status": "ok"}
+    return jsonify({"status": "ok"})
 
 
-# --- API request/response models ---
-
-
-class PromptRequest(BaseModel):
-    topic: str
-
-
-class PromptResponse(BaseModel):
-    topic: str
-    answer: str
-
-
-class RagRequest(BaseModel):
-    question: str
-
-
-class RagResponse(BaseModel):
-    question: str
-    answer: str
-
-
-class AgentRequest(BaseModel):
-    message: str
-
-
-class AgentResponse(BaseModel):
-    message: str
-    answer: str
-
-
-class WebhookTriggerRequest(BaseModel):
-    url: str | None = None
-    payload: str | None = None
-
-
-class WebhookTriggerResponse(BaseModel):
-    success: bool
-    detail: str
+# --- API helpers ---
 
 
 def _check_openai_key():
     if not OPENAI_API_KEY:
-        raise HTTPException(
-            status_code=503,
-            detail="OPENAI_API_KEY is not set. Add it to .env and restart.",
-        )
+        abort(503, description="OPENAI_API_KEY is not set. Add it to .env and restart.")
 
 
-@app.post("/api/prompt", response_model=PromptResponse)
-def api_prompt(body: PromptRequest):
+def _get_json():
+    data = request.get_json(silent=True) or {}
+    return data
+
+
+# --- API routes ---
+
+
+@app.route("/api/prompt", methods=["POST"])
+def api_prompt():
     _check_openai_key()
+    data = _get_json()
+    topic = data.get("topic") or ""
+    if not topic.strip():
+        return jsonify({"detail": "Missing or empty 'topic'."}), 400
     try:
         chain = get_simple_chain()
-        result = chain.invoke({"topic": body.topic})
-        return PromptResponse(topic=body.topic, answer=result.content)
+        result = chain.invoke({"topic": topic.strip()})
+        return jsonify({"topic": topic, "answer": result.content})
     except Exception as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        return jsonify({"detail": str(e)}), 502
 
 
-@app.post("/api/rag", response_model=RagResponse)
-def api_rag(body: RagRequest):
+@app.route("/api/rag", methods=["POST"])
+def api_rag():
     _check_openai_key()
+    data = _get_json()
+    question = data.get("question") or ""
+    if not question.strip():
+        return jsonify({"detail": "Missing or empty 'question'."}), 400
     try:
         chain = get_rag_chain()
-        result = chain.invoke(body.question)
-        return RagResponse(question=body.question, answer=result.content)
+        result = chain.invoke(question.strip())
+        return jsonify({"question": question, "answer": result.content})
     except Exception as e:
         msg = str(e)
         if "connect" in msg.lower() or "qdrant" in msg.lower():
-            raise HTTPException(
-                status_code=503,
-                detail="Cannot connect to Qdrant. Start it with: docker compose up -d",
-            )
-        raise HTTPException(status_code=502, detail=msg)
+            return jsonify({"detail": "Cannot connect to Qdrant. Start it with: docker compose up -d"}), 503
+        return jsonify({"detail": msg}), 502
 
 
-@app.post("/api/agent", response_model=AgentResponse)
-def api_agent(body: AgentRequest):
+@app.route("/api/agent", methods=["POST"])
+def api_agent():
     _check_openai_key()
+    data = _get_json()
+    message = data.get("message") or ""
+    if not message.strip():
+        return jsonify({"detail": "Missing or empty 'message'."}), 400
     try:
         from app.agent import invoke_agent
-        answer = invoke_agent(body.message)
-        return AgentResponse(message=body.message, answer=answer)
+        answer = invoke_agent(message.strip())
+        return jsonify({"message": message, "answer": answer})
     except Exception as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        return jsonify({"detail": str(e)}), 502
 
 
-@app.post("/api/automation/trigger", response_model=WebhookTriggerResponse)
-def api_automation_trigger(body: WebhookTriggerRequest):
-    """Trigger an n8n (or any) webhook. Uses body.url or falls back to N8N_WEBHOOK_URL."""
-    url = (body.url or "").strip() or N8N_WEBHOOK_URL
+@app.route("/api/automation/trigger", methods=["POST"])
+def api_automation_trigger():
+    data = _get_json()
+    url = (data.get("url") or "").strip() or N8N_WEBHOOK_URL
     if not url:
-        return WebhookTriggerResponse(
-            success=False,
-            detail="No webhook URL. Set N8N_WEBHOOK_URL in .env or pass 'url' in the request.",
-        )
+        return jsonify({
+            "success": False,
+            "detail": "No webhook URL. Set N8N_WEBHOOK_URL in .env or pass 'url' in the request.",
+        })
+    payload = data.get("payload") or "Triggered from Study Hub"
+    send_data = {"message": payload, "source": "study_hub"}
+    if isinstance(payload, str) and payload.strip().startswith("{"):
+        import json
+        try:
+            send_data = json.loads(payload)
+        except json.JSONDecodeError:
+            pass
     try:
         import httpx
-        payload = body.payload or "Triggered from Study Hub"
-        data = {"message": payload, "source": "study_hub"}
-        if body.payload and body.payload.strip().startswith("{"):
-            import json
-            try:
-                data = json.loads(body.payload)
-            except json.JSONDecodeError:
-                pass
         with httpx.Client(timeout=15.0) as client:
-            r = client.post(url, json=data)
+            r = client.post(url, json=send_data)
             r.raise_for_status()
             status = r.status_code
-        return WebhookTriggerResponse(success=True, detail=f"Status {status}")
+        return jsonify({"success": True, "detail": f"Status {status}"})
     except ImportError:
-        return WebhookTriggerResponse(success=False, detail="Install httpx: pip install httpx")
+        return jsonify({"success": False, "detail": "Install httpx: pip install httpx"})
     except Exception as e:
-        return WebhookTriggerResponse(success=False, detail=str(e))
+        return jsonify({"success": False, "detail": str(e)})
+
+
+# --- Error handler so abort(503) returns JSON ---
+
+
+@app.errorhandler(503)
+def service_unavailable(e):
+    return jsonify({"detail": e.description or "Service unavailable"}), 503
+
+
+if __name__ == "__main__":
+    # On Windows, the reloader can cause WinError 10038 (socket fd); disable it there.
+    use_reloader = sys.platform != "win32"
+    app.run(host="0.0.0.0", port=8000, debug=True, use_reloader=use_reloader)

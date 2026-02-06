@@ -59,10 +59,15 @@ Together this gives you a realistic flow: **prompts → RAG → agents (tools) �
 ## Run the website
 
 ```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+# Option 1: Flask development server (with auto-reload)
+set FLASK_APP=app.main
+flask run --host=0.0.0.0 --port=8000
+
+# Option 2: Run the app module directly
+python -m app.main
 ```
 
-Open **http://localhost:8000**
+Open **http://localhost:8000** (or http://127.0.0.1:5000 if you use `flask run` without --port).
 
 | Page | What it does |
 |------|----------------|
@@ -81,7 +86,8 @@ Open **http://localhost:8000**
 
 | Path | Purpose |
 |------|--------|
-| `app/` | FastAPI app: config, RAG, agent, routes, API endpoints |
+| `app/` | Flask app: config, RAG, agent, routes, API endpoints |
+| `app/main.py` | Flask app and all routes (pages + API) |
 | `app/agent.py` | AI agent and tools (rag_search, explain_topic, trigger_webhook) |
 | `templates/` | Jinja2 pages: home, chat, rag, agent, automation |
 | `static/` | CSS and JS shared by all pages |
@@ -99,4 +105,4 @@ Open **http://localhost:8000**
 1. Open http://localhost:5678 and create a workflow.
 2. Add a **Webhook** node (trigger). Save and copy the webhook URL.
 3. In Study Hub go to **Automation**, paste the URL, and click “Trigger workflow”.
-4. Optionally: in n8n add an **HTTP Request** node that calls `http://host.docker.internal:8000/api/rag` (or `/api/agent`) with a JSON body to run RAG or the agent from a workflow.
+4. Optionally: in n8n add an **HTTP Request** node that calls your app (e.g. `http://host.docker.internal:8000/api/rag` or `/api/agent`) with a JSON body to run RAG or the agent from a workflow.
